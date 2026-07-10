@@ -1,0 +1,15 @@
+package com.marjo.rag.chat_service.domain.model;
+
+public class ChatMessage {
+
+    private String question;
+    private String answer;
+
+    public ChatMessage(String question, String answer) {
+        this.question = question;
+        this.answer = answer;
+    }
+
+    public String getQuestion() { return question; }
+    public String getAnswer() { return answer; }
+}
