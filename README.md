@@ -1,10 +1,10 @@
 # RAG Enterprise Platform
 
-Sistema RAG (Retrieval Augmented Generation) distribuido, construido con microservicios Java usando arquitectura hexagonal, Spring AI y modelos LLM locales vía Ollama.
+Distributed RAG (Retrieval Augmented Generation) system built with Java microservices using hexagonal architecture, Spring AI, and local LLMs via Ollama.
 
-## Arquitectura
+## Architecture
 
-El sistema está compuesto por 3 microservicios independientes que se comunican mediante service discovery (Eureka):
+The system is composed of 3 independent microservices that communicate via service discovery (Eureka):
 ┌─────────────────┐     ┌──────────────────┐
 │ discovery-server │◄────┤  document-service │
 │    (Eureka)      │     │   (ingesta docs)   │
@@ -22,26 +22,28 @@ El sistema está compuesto por 3 microservicios independientes que se comunican 
 │  (LLM local)      │
 └─────────────────┘
 
-**discovery-server** — Servidor Eureka para registro y descubrimiento de servicios.
 
-**document-service** — Recibe documentos, los divide en chunks, genera embeddings con Ollama y los indexa en PostgreSQL usando pgvector. Arquitectura hexagonal completa (domain / application / infrastructure).
+**discovery-server** — Eureka server for service registration and discovery.
 
-**chat-service** — Recibe preguntas, busca contexto relevante en pgvector mediante búsqueda semántica, y genera respuestas usando el LLM local a través de Spring AI ChatClient. Arquitectura hexagonal completa.
+**document-service** — Receives documents, splits them into chunks, generates embeddings with Ollama, and indexes them in PostgreSQL using pgvector. Full hexagonal architecture (domain / application / infrastructure).
 
-## Tecnologías
+**chat-service** — Receives questions, retrieves relevant context from pgvector via semantic search, and generates answers using the local LLM through Spring AI's ChatClient. Full hexagonal architecture.
+
+## Tech Stack
 
 - **Java 21**
 - **Spring Boot 4.1**
-- **Spring AI 2.0** (integración con Ollama y pgvector)
+- **Spring AI 2.0** (Ollama and pgvector integration)
 - **Spring Cloud / Netflix Eureka** (service discovery)
-- **PostgreSQL + pgvector** (base de datos vectorial)
-- **Ollama** (modelos LLM locales: `llama3.1` para chat, `nomic-embed-text` para embeddings)
+- **PostgreSQL + pgvector** (vector database)
+- **Ollama** (local LLMs: `llama3.1` for chat, `nomic-embed-text` for embeddings)
 - **Docker & Docker Compose**
-- **Arquitectura hexagonal** (ports & adapters) en cada microservicio
+- **Hexagonal architecture** (ports & adapters) in each microservice
 
-## Arquitectura hexagonal
+## Hexagonal Architecture
 
-Cada microservicio sigue el patrón ports & adapters:
+Each microservice follows the ports & adapters pattern:
+
 src/main/java/.../
 ├── domain/              → Lógica de negocio pura, sin dependencias de frameworks
 │   ├── model/
@@ -56,47 +58,49 @@ src/main/java/.../
 │   └── out/          → Adaptadores JPA, Ollama, VectorStore
 └── config/           → Configuración de beans (inyección de dependencias)
 
-Esto permite que el dominio sea independiente de Spring, JPA u Ollama — se pueden cambiar las implementaciones de infraestructura sin tocar la lógica de negocio.
+This keeps the domain independent of Spring, JPA, or Ollama — infrastructure implementations can be swapped without touching the business logic.
 
-## Cómo ejecutar
+## How to Run
 
-### Requisitos previos
+### Prerequisites
 - Docker Desktop
-- Ollama instalado localmente con los modelos:
+- Ollama installed locally with the following models:
+
 ollama pull nomic-embed-text
 ollama pull llama3.1
 
-### Levantar todo el sistema
+
+### Start the full system
 
 ```bash
 docker compose up --build
 ```
 
-Esto levanta PostgreSQL+pgvector, discovery-server, document-service y chat-service, todos conectados entre sí.
+This spins up PostgreSQL+pgvector, discovery-server, document-service, and chat-service, all connected to each other.
 
-### Subir un documento
+### Upload a document
 
 ```bash
 curl -X POST http://localhost:8081/api/documents \
   -H "Content-Type: application/json" \
-  -d '{"fileName": "empresa.txt", "content": "Tu contenido aquí..."}'
+  -d '{"fileName": "company.txt", "content": "Your content here..."}'
 ```
 
-### Hacer una pregunta (RAG)
+### Ask a question (RAG)
 
 ```bash
 curl -X POST http://localhost:8082/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"question": "Tu pregunta aquí"}'
+  -d '{"question": "Your question here"}'
 ```
 
-### Ver servicios registrados
+### View registered services
 
 Eureka Dashboard: http://localhost:8761
 
-## Puertos
+## Ports
 
-| Servicio | Puerto |
+| Service | Port |
 |----------|--------|
 | discovery-server (Eureka) | 8761 |
 | document-service | 8081 |
